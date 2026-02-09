@@ -1,6 +1,8 @@
 #include "../include/clientThread.h"
 
-ClientThread::ClientThread(int socketDescriptor) : socketDescriptor_(socketDescriptor) {}
+ClientThread::ClientThread(int socketDescriptor) : 
+    socketDescriptor_(socketDescriptor),
+    manager_(nullptr) {}
 
 ClientThread::~ClientThread() {
     if (socketDescriptor_ >= 0) {

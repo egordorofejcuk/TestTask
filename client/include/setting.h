@@ -10,4 +10,5 @@ struct setting
     std::string where;
     unsigned int chunk = 1024;
     bool valid = true;
+    bool status;
 };

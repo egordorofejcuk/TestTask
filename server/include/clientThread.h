@@ -3,6 +3,7 @@
 #include <netinet/in.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -54,5 +55,5 @@ private:
     }
 
     int socketDescriptor_;
-    myFileSystem::ManagerFile *manager_;
+    std::unique_ptr<myFileSystem::ManagerFile> manager_;
 };

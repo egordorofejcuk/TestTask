@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <memory>
 #include <iostream>
 #include <algorithm>
 #include <arpa/inet.h>
@@ -18,10 +19,11 @@ public:
 private:
     bool request();
     bool receive();
+    bool send();
 
     setting stg_;
-    MyConnection *connection_;
-    MyParser *parser_;
-    myFileSystem::ManagerFile *manager_;
-    LateBinding *binding_;
+    std::unique_ptr<MyConnection> connection_;
+    std::unique_ptr<MyParser> parser_;
+    std::unique_ptr<myFileSystem::ManagerFile> manager_;
+    std::unique_ptr<LateBinding> binding_;
 };

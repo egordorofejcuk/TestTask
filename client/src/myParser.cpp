@@ -3,6 +3,7 @@
 
 setting MyParser::getParser(int argc, char* argv[]) {
     setting stg;
+    short find = 0;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (i + 1 < argc) {
@@ -10,13 +11,25 @@ setting MyParser::getParser(int argc, char* argv[]) {
             if (arg == "-p" && isValid(value, "j")) {
                 stg.port = std::stoi(value);
             } else if (arg =="-dst") {
-                stg.where = argv[i + 1];
+                auto ind = value.find(":");
+                if (ind == std::string::npos) {
+                    stg.where = value;
+                    stg.status = true;
+                } else {
+                    stg.ip = value.substr(0, ind);
+                    stg.where = value.substr(ind + 1);
+                    find++;
+                    stg.status = false;
+                }
             } else if (arg == "-src") {
                 auto ind = value.find(':');
                 if (ind != std::string::npos) {
                     stg.ip = value.substr(0, ind);
                     stg.from = value.substr(ind + 1);
-                } 
+                    find++;
+                } else if (ind) {
+                    stg.from = value;
+                }
             } else if (arg == "-chunk") {
                 if (isValid(value, "j")) {
                     stg.chunk = std::stoi(value);
@@ -29,7 +42,7 @@ setting MyParser::getParser(int argc, char* argv[]) {
             ++i;
         }
     }
-    if (!isValid(stg.from, "path") || !isValid(stg.where, "path") || !isValid(stg.ip, "ip")) {
+    if (!isValid(stg.from, "path") || !isValid(stg.where, "path") || !isValid(stg.ip, "ip") || find != 1) {
         stg.valid = false;
     }
     return stg;

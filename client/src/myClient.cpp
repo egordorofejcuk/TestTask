@@ -1,7 +1,10 @@
 #include "../include/myClient.h"
 
 MyClient::MyClient(const setting &stg) 
-    : stg_(stg), connection_(new MyConnection()), binding_(new LateBinding("./build/screenPrinter/screenPrinter.so")) {}
+    : stg_(stg), 
+    connection_(std::make_unique<MyConnection>()), 
+    binding_(std::make_unique<LateBinding>("./build/screenPrinter/screenPrinter.so")),
+    manager_(nullptr) {}
 
 void MyClient::run() {
     if (!stg_.valid) {
@@ -13,17 +16,24 @@ void MyClient::run() {
     if (!request()) {
         return;
     }
-    if (!receive()) {
-        return;
+    bool res;
+    if (stg_.status) {
+        res = receive();
+    } else {
+        res = send();
     }
+    
 
 }
 
 bool MyClient::request() {
+    unsigned int status = stg_.status ? 1 : 0;
+    unsigned int statusSize = htonl(status);
+    if (!connection_->sendAll(&statusSize, sizeof(statusSize))) {
+        return false;   
+    }
     unsigned int nameSize = stg_.from.size();
     unsigned int netNameSize = htonl(nameSize);
-    unsigned int chunkSize = htonl(stg_.chunk);
-    std::cout << "[C] Sending request (File: " << stg_.from << ", Chunk: " << stg_.chunk << ")" << std::endl;
     if (!connection_->sendAll(&netNameSize, sizeof(netNameSize))) {
         std::cout << 1 << std::endl;
         return false;
@@ -32,6 +42,7 @@ bool MyClient::request() {
         std::cout << 2 << std::endl;
         return false;
     }
+    unsigned int chunkSize = htonl(stg_.chunk);
     if (!connection_->sendAll(&chunkSize, sizeof(chunkSize))) {
         std::cout << 3 << std::endl;
         return false;
@@ -41,11 +52,11 @@ bool MyClient::request() {
 
 bool MyClient::receive() {
     unsigned int netSize = 0;
-    manager_ = new myFileSystem::WriteFile();
+    manager_ = std::make_unique<myFileSystem::WriteFile>();
     if (!connection_->recvAll(&netSize, sizeof(netSize))) {
         return false;
     }
-    unsigned int size = htonl(netSize);
+    unsigned int size = ntohl(netSize);
     if (size == 0) {
         return false;
     }
@@ -61,7 +72,7 @@ bool MyClient::receive() {
         if (!connection_->recvAll(buf.data(), toRead)) {
             break;
         }
-        static_cast<myFileSystem::WriteFile*>(manager_)->write(buf.data(), toRead);
+        static_cast<myFileSystem::WriteFile*>(manager_.get())->write(buf.data(), toRead);
         binding_->update(bytes, size);
         bytes += toRead;
         
@@ -69,4 +80,30 @@ bool MyClient::receive() {
     manager_->close(true);
     std::cout << "\n[C] Downloaded " << bytes << " / " << size << " bytes" << std::endl;
     return bytes == size;
+}
+
+bool MyClient::send() {
+    manager_ = std::make_unique<myFileSystem::ReadFile>();
+    if (!manager_->open(stg_.from)) {
+        return false;
+    }
+    unsigned int size = manager_->getSize(stg_.from);
+    unsigned int fileSize = htonl(size);
+    if (!connection_->sendAll(&fileSize, sizeof(fileSize))) {
+        return false;
+    }
+    unsigned int sending = 0;
+    while (sending < size) 
+    {
+        std::vector<char> buf = static_cast<myFileSystem::ReadFile*>(manager_.get())->read(stg_.chunk);
+        if (buf.empty()) {
+            break;
+        }
+        if (!connection_->sendAll(buf.data(), buf.size())) {
+            break;
+        }
+        sending += buf.size();
+        binding_->update(sending, size);
+    }
+    return sending == size;
 }
