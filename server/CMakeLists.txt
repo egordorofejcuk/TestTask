@@ -24,3 +24,7 @@ target_link_libraries(server_app PUBLIC
     fileSystem
     Threads::Threads
 )
+
+set_target_properties(server_app PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../..
+)
