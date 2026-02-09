@@ -73,16 +73,18 @@ bool MyClient::receive() {
             break;
         }
         static_cast<myFileSystem::WriteFile*>(manager_.get())->write(buf.data(), toRead);
-        binding_->update(bytes, size);
         bytes += toRead;
+        binding_->update(bytes, size);
         
     }
+    std::cout << "completed" << std::endl;
     manager_->close(true);
     std::cout << "\n[C] Downloaded " << bytes << " / " << size << " bytes" << std::endl;
     return bytes == size;
 }
 
 bool MyClient::send() {
+    std::cout << "sending" << std::endl;
     manager_ = std::make_unique<myFileSystem::ReadFile>();
     if (!manager_->open(stg_.from)) {
         return false;

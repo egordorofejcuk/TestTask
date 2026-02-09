@@ -21,8 +21,10 @@ public:
     void run();
 
 private:
-    bool request(std::string &name, unsigned int &size);
-    bool sendSize(unsigned int size);
+    bool getSetting(bool &status, std::string &name, unsigned int &chunk);
+    void getFile(const std::string &name, unsigned int chunk);
+    void giveFile(const std::string &name, unsigned int chunk);
+
     template <typename T>
     bool recvAll(T *buf, unsigned int size)
     {

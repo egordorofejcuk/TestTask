@@ -22,7 +22,9 @@ namespace myFileSystem
     }
 
     bool WriteFile::close(bool res) {
-        output_.close();
-        ManagerFile::close(res);
+        if (output_.is_open()) {
+            output_.close();
+        }
+        return ManagerFile::close(res);
     }
 }

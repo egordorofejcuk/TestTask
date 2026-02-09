@@ -28,3 +28,7 @@ target_link_libraries(client_app PUBLIC
 )
 
 add_dependencies(client_app screenPrinter)
+
+cmake_target_properties(client_app PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/..
+)

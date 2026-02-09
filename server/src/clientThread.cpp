@@ -12,63 +12,90 @@ ClientThread::~ClientThread() {
 
 void ClientThread::run() {
     std::cout << "[S] Waiting for request..." << std::endl;
+    bool status = false;
     std::string name;
-    manager_ = new myFileSystem::ReadFile();
-    unsigned int size = 0;
-    if (!request(name, size)) {
+    unsigned int chunk = 0;
+    if (!getSetting(status, name, chunk)) {
         return; 
     }
-    std::cout << "[S] Client wants: " << name << " (chunk: " << size << ")" << std::endl;
-    if (!manager_->open(name)) {
-        std::cerr << "[S] File not found: " << name << std::endl;
-        sendSize(0);
-        return;
+    if (status) {
+        giveFile(name, chunk);
+    } else {
+        getFile(name, chunk);
     }
+}
 
-    unsigned int totalSize = manager_->getSize(name);
-    if (!sendSize(totalSize)) {
+bool ClientThread::getSetting(bool &status, std::string &name, unsigned int &chunk) {
+    unsigned int recStatus = 0;
+    if (!recvAll(&recStatus, sizeof(recStatus))) {
+        return false;
+    }
+    status = (ntohl(recStatus) == 1);
+    unsigned int recNameSize = 0;
+    if (!recvAll(&recNameSize, sizeof(recNameSize))) {
+        return false;
+    }
+    unsigned int nameSize = ntohl(recNameSize);
+    std::vector<char> recName(nameSize);
+    if (!recvAll(recName.data(), nameSize)) {
+        return false;
+    }
+    name = std::string(recName.begin(), recName.end());
+    unsigned int recChunk = 0;
+    if (!recvAll(&recChunk, sizeof(recChunk))) {
+        return false;
+    }
+    chunk = ntohl(recChunk);
+    return true;
+}
+
+void ClientThread::giveFile(const std::string &name, unsigned int chunk) {
+    manager_ = std::make_unique<myFileSystem::ReadFile>();
+    if (!manager_->open(name)) {
+        unsigned int zero = 0;
+        sendAll(&zero, sizeof(zero));
         return;
     }
-    unsigned int sending = 0;
-    std::cout << "[S] total size: " <<  totalSize << std::endl;
-    while (sending < totalSize)
+    unsigned int size = manager_->getSize(name);
+    unsigned int sendSize = htonl(size);
+    if (!sendAll(&sendSize, sizeof(sendSize))) {
+
+        return;
+    }
+    unsigned int sended = 0;
+    while (sended < size)
     {
-        std::vector<char> buf = static_cast<myFileSystem::ReadFile*>(manager_)->read(size);
+        auto buf = static_cast<myFileSystem::ReadFile*>(manager_.get())->read(chunk);
         if (buf.empty()) {
             break;
         }
         if (!sendAll(buf.data(), buf.size())) {
-            std::cerr << "[S] Send error at " << sending << std::endl;
             break;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        sending += buf.size();
-        std::cout << "[S] Done. Sent " << sending << " bytes." << std::endl;
+        sended += buf.size();
     }
-    manager_->close(true);    
 }
 
-bool ClientThread::request(std::string &name, unsigned int &size) {
-    unsigned int first;
-    unsigned int last;
-    if (!recvAll(&first, sizeof(first))) {
-        return false;
+void ClientThread::getFile(const std::string& name, unsigned int chunk) {
+    manager_ = std::make_unique<myFileSystem::WriteFile>();
+    unsigned int recSize = 0;
+    if (!recvAll(&recSize, sizeof(recSize))) {
+        return;
     }
-    first = ntohl(first);
-    std::vector<char> buf(first);
-    if (!recvAll(buf.data(), first)) {
-        return false;
+    unsigned int size = ntohl(recSize);
+    if (!manager_->open(name)) {
+        return;
     }
-    name = std::string(buf.begin(), buf.end());
-    if (recv(socketDescriptor_, &last, sizeof(last), 0) <= 0) {
-        return false;
+    std::vector<char> buf(chunk);
+    unsigned int recorded = 0;
+    while (recorded < size)
+    {
+        unsigned int toRead = std::min(chunk, size - recorded);
+        if (!recvAll(buf.data(), toRead)) {
+            break;
+        }
+        static_cast<myFileSystem::WriteFile*>(manager_.get())->write(buf.data(), toRead);
+        recorded += toRead;
     }
-    size = ntohl(last);
-    std::cout << "[REQ] NameLen: " << first << ", ChunkSize: " << size << std::endl;
-    return true;
-}
-
-bool ClientThread::sendSize(unsigned int size) {
-    size = htonl(size);
-    return sendAll(&size, sizeof(size));
+    manager_->close(true);
 }

@@ -23,7 +23,9 @@ namespace myFileSystem {
     }
 
     bool ReadFile::close(bool res) {
-        input_.close();
-        ManagerFile::close(res);
+        if (input_.is_open()) {
+            input_.close();
+        }
+        return ManagerFile::close(res);
     }
 }
