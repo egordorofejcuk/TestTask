@@ -1,0 +1,57 @@
+#pragma once
+
+#include <netinet/in.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <string>
+#include <thread>
+#include <vector>
+#include <unistd.h>
+#include <endian.h>
+#include "../../libs/fileSystem/include/fileSystem.h"
+
+class ClientThread
+{
+public:
+    ClientThread(int socketDescriptor);
+    ~ClientThread();
+
+    void run();
+
+private:
+    bool request(std::string &name, unsigned int &size);
+    bool sendSize(unsigned int size);
+    template <typename T>
+    bool recvAll(T *buf, unsigned int size)
+    {
+        unsigned int locat = 0;
+        auto ptr = reinterpret_cast<char*>(buf);
+        while (locat < size)
+        {
+            auto bytes = recv(socketDescriptor_, ptr + locat, size - locat, 0);
+            if (bytes <= 0)
+            {
+                return false;
+            }
+            locat += bytes;
+        }
+        return true;
+    }
+    template <typename T>
+    bool sendAll(const T* data, unsigned int size) {
+        unsigned int locat = 0;
+        auto ptr = reinterpret_cast<const char*>(data);
+        while (locat < size)
+        {
+            auto bytes = send(socketDescriptor_, ptr + locat, size - locat, MSG_NOSIGNAL);
+            if (bytes < 0) {
+                return false;
+            }
+            locat += bytes;
+        }
+        return true;
+    }
+
+    int socketDescriptor_;
+    myFileSystem::ManagerFile manager_;
+};
