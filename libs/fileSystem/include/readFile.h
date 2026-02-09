@@ -11,7 +11,7 @@ public:
 
     bool open(const std::string &name) override;
     std::vector<char> read(unsigned int n);
-    bool close(bool res);
+    bool close(bool res) override;
 private:
     std::ifstream input_;
 };

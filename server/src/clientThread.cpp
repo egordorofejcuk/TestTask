@@ -11,18 +11,19 @@ ClientThread::~ClientThread() {
 void ClientThread::run() {
     std::cout << "[S] Waiting for request..." << std::endl;
     std::string name;
+    manager_ = new myFileSystem::ReadFile();
     unsigned int size = 0;
     if (!request(name, size)) {
         return; 
     }
     std::cout << "[S] Client wants: " << name << " (chunk: " << size << ")" << std::endl;
-    if (!manager_.openRead(name)) {
+    if (!manager_->open(name)) {
         std::cerr << "[S] File not found: " << name << std::endl;
         sendSize(0);
         return;
     }
 
-    unsigned int totalSize = manager_.getSize(name);
+    unsigned int totalSize = manager_->getSize(name);
     if (!sendSize(totalSize)) {
         return;
     }
@@ -30,7 +31,7 @@ void ClientThread::run() {
     std::cout << "[S] total size: " <<  totalSize << std::endl;
     while (sending < totalSize)
     {
-        std::vector<char> buf = manager_.read(size);
+        std::vector<char> buf = static_cast<myFileSystem::ReadFile*>(manager_)->read(size);
         if (buf.empty()) {
             break;
         }
@@ -42,7 +43,7 @@ void ClientThread::run() {
         sending += buf.size();
         std::cout << "[S] Done. Sent " << sending << " bytes." << std::endl;
     }
-    manager_.close(true);    
+    manager_->close(true);    
 }
 
 bool ClientThread::request(std::string &name, unsigned int &size) {

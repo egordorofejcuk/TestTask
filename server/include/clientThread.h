@@ -8,7 +8,8 @@
 #include <vector>
 #include <unistd.h>
 #include <endian.h>
-#include "../../libs/fileSystem/include/fileSystem.h"
+#include "../../libs/fileSystem/include/readFile.h"
+#include "../../libs/fileSystem/include/writeFile.h"
 
 class ClientThread
 {
@@ -53,5 +54,5 @@ private:
     }
 
     int socketDescriptor_;
-    myFileSystem::ManagerFile manager_;
+    myFileSystem::ManagerFile *manager_;
 };

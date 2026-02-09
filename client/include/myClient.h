@@ -7,7 +7,8 @@
 #include "myConnection.h"
 #include "myParser.h"
 #include "lateBinding.h"
-#include "../../libs/fileSystem/include/fileSystem.h"
+#include "../../libs/fileSystem/include/readFile.h"
+#include "../../libs/fileSystem/include/writeFile.h"
 
 class MyClient {
 public:

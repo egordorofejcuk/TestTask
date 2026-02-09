@@ -11,7 +11,7 @@ public:
 
     bool open(const std::string &name) override; 
     bool write(const char *data, unsigned int size);
-    bool close(bool res);
+    bool close(bool res) override;
 private:
     std::ofstream output_;
 };
