@@ -3,111 +3,94 @@
 MyClient::MyClient(const setting &stg) 
     : stg_(stg), 
     connection_(std::make_unique<MyConnection>()), 
-    binding_(std::make_unique<LateBinding>("./build/screenPrinter/screenPrinter.so")),
+    binding_(std::make_unique<LateBinding>(TOSTRING(LIB_PATH))),
     manager_(nullptr),
     signal_(std::make_unique<MySignal>()) {
         signal_->setUp();
 }
 
-MyClient::~MyClient() {
-    manager_->close(false);
-}
-
 void MyClient::run() {
-    if (!stg_.valid) {
-        return;
+    if (!stg_.status) {
+        manager_ = std::make_unique<ReadFile>();
+        if (!manager_->open(stg_.from)) {
+             throw std::runtime_error("Invalid file name: " + stg_.from);
+        }
     }
-    if (!connection_->connectToServer(stg_.ip, stg_.port)) {
-        return;
-    }
-    if (!request()) {
-        return;
-    }
+    connection_->connectToServer(stg_.ip, stg_.port);
+    request();
     bool res;
     if (stg_.status) {
-        res = receive();
+        getFile();
     } else {
-        res = send();
+        giveFile();
     }
 }
 
-bool MyClient::request() {
+void MyClient::request() {
     unsigned int status = stg_.status ? 1 : 0;
     unsigned int statusSize = htonl(status);
-    if (!connection_->sendAll(&statusSize, sizeof(statusSize))) {
-        return false;   
-    }
-    unsigned int nameSize = stg_.from.size();
-    unsigned int netNameSize = htonl(nameSize);
-    if (!connection_->sendAll(&netNameSize, sizeof(netNameSize))) {
-        return false;
-    }
-    if (!connection_->sendAll(stg_.from.data(), nameSize)) {
-        return false;
+    connection_->sendAll(&statusSize, sizeof(statusSize));
+    if (stg_.status) {
+        unsigned int nameSize = stg_.from.size();
+        unsigned int netNameSize = htonl(nameSize);
+        connection_->sendAll(&netNameSize, sizeof(netNameSize));
+        connection_->sendAll(stg_.from.data(), nameSize);
+    } else {
+        unsigned int nameSize = stg_.where.size();
+        unsigned int netNameSize = htonl(nameSize);
+        connection_->sendAll(&netNameSize, sizeof(netNameSize));
+        connection_->sendAll(stg_.where.data(), nameSize);
     }
     unsigned int chunkSize = htonl(stg_.chunk);
-    if (!connection_->sendAll(&chunkSize, sizeof(chunkSize))) {
-        return false;
-    }
-    return true;
+    connection_->sendAll(&chunkSize, sizeof(chunkSize));
 }
 
-bool MyClient::receive() {
+void MyClient::getFile() {
     unsigned int netSize = 0;
-    manager_ = std::make_unique<myFileSystem::WriteFile>();
+    manager_ = std::make_unique<WriteFile>();
     signal_->setManager(manager_.get());
-    if (!connection_->recvAll(&netSize, sizeof(netSize))) {
-        return false;
-    }
+    connection_->recvAll(&netSize, sizeof(netSize));
     unsigned int size = ntohl(netSize);
     if (size == 0) {
-        return false;
+        throw std::runtime_error("Server send empty file");
     }
     if (!manager_->open(stg_.where)) {
-        std::cout << "file not found";
-        return false;
+        throw std::runtime_error("Invalid file name: " + stg_.from);
     }
     std::vector<char> buf(stg_.chunk);
     unsigned int recorded = 0;
     while (recorded < size)
     {
         unsigned int toRead = std::min(stg_.chunk, size - recorded);
-        if (!connection_->recvAll(buf.data(), toRead)) {
-            break;
-        }
-        static_cast<myFileSystem::WriteFile*>(manager_.get())->write(buf.data(), toRead);
+        connection_->recvAll(buf.data(), toRead);
+        static_cast<WriteFile*>(manager_.get())->write(buf.data(), toRead);
         recorded += toRead;
         binding_->update(recorded, size);
-        
     }
-    manager_->close(true);
-    return recorded == size;
+    std::cout << std::endl;
+    bool res = (recorded == size);
+    manager_->close(res);
 }
 
-bool MyClient::send() {
-    manager_ = std::make_unique<myFileSystem::ReadFile>();
+void MyClient::giveFile() {
+    manager_ = std::make_unique<ReadFile>();
     signal_->setManager(manager_.get());
     if (!manager_->open(stg_.from)) {
-        std::cout << "file not found";
-        return false;
+        throw std::runtime_error("Invalid file name: " + stg_.from);
     }
     unsigned int size = manager_->getSize(stg_.from);
     unsigned int fileSize = htonl(size);
-    if (!connection_->sendAll(&fileSize, sizeof(fileSize))) {
-        return false;
-    }
+    connection_->sendAll(&fileSize, sizeof(fileSize));
     unsigned int sending = 0;
     while (sending < size) 
     {
-        std::vector<char> buf = static_cast<myFileSystem::ReadFile*>(manager_.get())->read(stg_.chunk);
+        std::vector<char> buf = static_cast<ReadFile*>(manager_.get())->read(stg_.chunk);
         if (buf.empty()) {
             break;
         }
-        if (!connection_->sendAll(buf.data(), buf.size())) {
-            break;
-        }
+        connection_->sendAll(buf.data(), buf.size());
         sending += buf.size();
         binding_->update(sending, size);
     }
-    return sending == size;
+    std::cout << std::endl;
 }

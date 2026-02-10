@@ -34,16 +34,16 @@ setting MyParser::getParser(int argc, char* argv[]) {
                 if (isValid(value, "j")) {
                     stg.chunk = std::stoi(value);
                 } else {
-                    stg.valid = false;
+                    throw std::invalid_argument("Uncurrect data(chunk)");
                 }
             } else {
-                stg.valid = false;
+                throw std::invalid_argument("Uncurrect data");
             }
             ++i;
         }
     }
     if (!isValid(stg.from, "path") || !isValid(stg.where, "path") || !isValid(stg.ip, "ip") || find != 1) {
-        stg.valid = false;
+        throw std::invalid_argument("Uncurrect data");
     }
     return stg;
 }

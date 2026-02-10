@@ -7,7 +7,6 @@
 #include <cstdio>
 #include <filesystem>
 
-namespace myFileSystem {
 
 class ManagerFile {
 public:
@@ -18,9 +17,7 @@ public:
     virtual bool close(bool res);
     unsigned int getSize(const std::string &name);
 protected:
-    //std::ofstream output_;
     std::string name_;
     std::string copy_;
     unsigned long long size_;
 };
-}

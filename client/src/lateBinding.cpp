@@ -1,6 +1,7 @@
 #include "../include/lateBinding.h"
 
 LateBinding::LateBinding(const std::string& name) {
+    std::cout << "name: " << name << std::endl;
     ptr_ = dlopen(name.c_str(), RTLD_LAZY);
     if (!ptr_) {
         return;

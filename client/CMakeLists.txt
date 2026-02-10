@@ -12,6 +12,10 @@ add_library(clientLib STATIC
     src/mySignal.cpp
 )
 
+target_compile_definitions(clientLib PRIVATE
+    LIB_PATH=${CMAKE_BINARY_DIR}/screenPrinter/screenPrinter.so
+)
+
 
 target_include_directories(clientLib PUBLIC
     include

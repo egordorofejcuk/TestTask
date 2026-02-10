@@ -10,7 +10,7 @@ MySignal::~MySignal() {
     signal_ = nullptr;
 }
 
-void MySignal::setManager(myFileSystem::ManagerFile *manager) {
+void MySignal::setManager(ManagerFile *manager) {
     manager_ = manager;
 }
 

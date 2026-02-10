@@ -1,9 +1,8 @@
 #pragma once
 
-#pragma once
-
 #include <signal.h>
-#include "server.h"
+
+class MyServer;
 
 class MySignal {
 public:

@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <vector>
 #include <string>
+#include <stdexcept>
 
 class MyConnection {
 public:
@@ -13,33 +14,31 @@ public:
     MyConnection& operator=(const MyConnection&) = delete;
     MyConnection(const MyConnection&) = delete;
 
-    bool connectToServer(const std::string &ip, unsigned short port);
+    void connectToServer(const std::string &ip, unsigned short port);
     void disconnect();
     template<typename T>
-    bool recvAll(T *buf, unsigned int size) {
+    void recvAll(T *buf, unsigned int size) {
         unsigned int locat = 0;
         auto ptr = reinterpret_cast<char*>(buf);
         while (locat < size) {
             auto bytes = recv(sokcetDescriptor_, ptr + locat, size - locat, 0);
             if (bytes <= 0) {
-                return false;
+                throw std::runtime_error("Connection closed");
             }
             locat += bytes;
         }
-        return true;
     };
     template<typename T>
-    bool sendAll(const T *buf, unsigned int size) {
+    void sendAll(const T *buf, unsigned int size) {
         unsigned int locat = 0;
         auto ptr = reinterpret_cast<const char*>(buf);
         while (locat < size) {
             auto bytes = send(sokcetDescriptor_, ptr + locat, size - locat, 0);
             if (bytes <= 0) {
-                return false;
+                throw std::runtime_error("Connection closed");
             }
             locat += bytes;
         }
-        return true;
     }
 
 private:

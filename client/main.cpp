@@ -3,11 +3,12 @@
 #include "include/myParser.h"
 
 int main(int argc, char* argv[]) {
-    setting stg = MyParser::getParser(argc, argv);
-    if (!stg.valid) {
-        std::cout << "uncorrect";
+    try{
+        setting stg = MyParser::getParser(argc, argv);
+        MyClient client(stg);
+        client.run();
+    } catch (const std::exception &e) {
+        std::cerr << "Error: " << e.what() << std::endl;
         return 1;
     }
-    MyClient client(stg);
-    client.run();
 }

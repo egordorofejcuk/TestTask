@@ -9,10 +9,10 @@ public:
     MySignal();
     ~MySignal();
 
-    void setManager(myFileSystem::ManagerFile *manager);
+    void setManager(ManagerFile *manager);
     void setUp();
     static void currectClose(int signum);
 
 private:
-    myFileSystem::ManagerFile *manager_;
+    ManagerFile *manager_;
 };

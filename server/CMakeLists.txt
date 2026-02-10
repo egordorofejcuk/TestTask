@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 
 add_library(serverLib STATIC
-    src/server.cpp
+    src/myServer.cpp
     src/clientThread.cpp
     src/mySignal.cpp
 )

@@ -1,4 +1,5 @@
 #include "../include/mySignal.h"
+#include "../include/myServer.h"
 
 MySignal* MySignal::signal_ = nullptr;
 

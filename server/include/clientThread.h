@@ -9,6 +9,8 @@
 #include <vector>
 #include <unistd.h>
 #include <endian.h>
+#include <stdexcept>
+#include <chrono>
 #include "../../libs/fileSystem/include/readFile.h"
 #include "../../libs/fileSystem/include/writeFile.h"
 
@@ -26,7 +28,7 @@ private:
     void giveFile(const std::string &name, unsigned int chunk);
 
     template <typename T>
-    bool recvAll(T *buf, unsigned int size)
+    void recvAll(T *buf, unsigned int size)
     {
         unsigned int locat = 0;
         auto ptr = reinterpret_cast<char*>(buf);
@@ -35,27 +37,25 @@ private:
             auto bytes = recv(socketDescriptor_, ptr + locat, size - locat, 0);
             if (bytes <= 0)
             {
-                return false;
+                throw std::runtime_error("Connection closed");
             }
             locat += bytes;
         }
-        return true;
     }
     template <typename T>
-    bool sendAll(const T* data, unsigned int size) {
+    void sendAll(const T* data, unsigned int size) {
         unsigned int locat = 0;
         auto ptr = reinterpret_cast<const char*>(data);
         while (locat < size)
         {
             auto bytes = send(socketDescriptor_, ptr + locat, size - locat, MSG_NOSIGNAL);
             if (bytes < 0) {
-                return false;
+                throw std::runtime_error("Connection closed");
             }
             locat += bytes;
         }
-        return true;
     }
 
     int socketDescriptor_;
-    std::unique_ptr<myFileSystem::ManagerFile> manager_;
+    std::unique_ptr<ManagerFile> manager_;
 };
