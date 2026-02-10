@@ -1,6 +1,6 @@
 #include "../include/server.h"
 
-MyServer::MyServer(unsigned short port) : port_(port) {
+MyServer::MyServer(unsigned short port) : port_(port), signal_(std::make_unique<MySignal>()) {
     serverDescriptor_ = socket(AF_INET, SOCK_STREAM, 0);
     sockaddr_in adress;
     adress.sin_family = AF_INET;
@@ -8,6 +8,8 @@ MyServer::MyServer(unsigned short port) : port_(port) {
     adress.sin_addr.s_addr = INADDR_ANY;
     bind(serverDescriptor_, (sockaddr*)&adress, sizeof(adress));
     listen(serverDescriptor_, 128);
+    signal_->setServer(this);
+    signal_->setUp();
 }
 
 MyServer::~MyServer() {

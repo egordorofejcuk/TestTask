@@ -7,6 +7,7 @@ namespace myFileSystem {
             if (res) {
                 std::rename(copy_.c_str(), name_.c_str());
             } else {
+                std::cout << "remove" << std::endl;
                 std::remove(copy_.c_str());
             }
             copy_.clear();

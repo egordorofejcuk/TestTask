@@ -2,7 +2,6 @@
 
 #include "fileSystem.h"
 
-namespace myFileSystem {
 
 class ReadFile : public ManagerFile {
 public:
@@ -15,4 +14,3 @@ public:
 private:
     std::ifstream input_;
 };
-}

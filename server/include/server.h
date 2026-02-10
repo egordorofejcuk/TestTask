@@ -4,10 +4,12 @@
 #include <unistd.h>
 #include <thread>
 #include <mutex>
+#include <memory>
 #include <vector>
 #include <atomic>
 #include <list>
 #include "clientThread.h"
+#include "mySignal.h"
 
 class MyServer {
 public:
@@ -26,4 +28,5 @@ private:
     std::mutex mtx_;
     std::list<std::thread> threads_;
     std::vector<int> clients_;
+    std::unique_ptr<MySignal> signal_;
 };

@@ -1,4 +1,5 @@
 #include "../include/clientThread.h"
+#include <chrono>
 
 ClientThread::ClientThread(int socketDescriptor) : 
     socketDescriptor_(socketDescriptor),
@@ -11,7 +12,6 @@ ClientThread::~ClientThread() {
 }
 
 void ClientThread::run() {
-    std::cout << "[S] Waiting for request..." << std::endl;
     bool status = false;
     std::string name;
     unsigned int chunk = 0;
@@ -52,6 +52,7 @@ bool ClientThread::getSetting(bool &status, std::string &name, unsigned int &chu
 void ClientThread::giveFile(const std::string &name, unsigned int chunk) {
     manager_ = std::make_unique<myFileSystem::ReadFile>();
     if (!manager_->open(name)) {
+        std::cout << "file not found";
         unsigned int zero = 0;
         sendAll(&zero, sizeof(zero));
         return;
@@ -73,6 +74,7 @@ void ClientThread::giveFile(const std::string &name, unsigned int chunk) {
             break;
         }
         sended += buf.size();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
 
@@ -83,6 +85,7 @@ void ClientThread::getFile(const std::string& name, unsigned int chunk) {
         return;
     }
     unsigned int size = ntohl(recSize);
+    std::cout << "file not found";
     if (!manager_->open(name)) {
         return;
     }

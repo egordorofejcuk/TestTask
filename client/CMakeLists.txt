@@ -9,6 +9,7 @@ add_library(clientLib STATIC
     src/myConnection.cpp
     src/myParser.cpp
     src/lateBinding.cpp
+    src/mySignal.cpp
 )
 
 

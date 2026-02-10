@@ -8,12 +8,14 @@
 #include "myConnection.h"
 #include "myParser.h"
 #include "lateBinding.h"
+#include "mySignal.h"
 #include "../../libs/fileSystem/include/readFile.h"
 #include "../../libs/fileSystem/include/writeFile.h"
 
 class MyClient {
 public:
     MyClient(const setting& stg);
+    ~MyClient();
 
     void run();
 private:
@@ -26,4 +28,5 @@ private:
     std::unique_ptr<MyParser> parser_;
     std::unique_ptr<myFileSystem::ManagerFile> manager_;
     std::unique_ptr<LateBinding> binding_;
+    std::unique_ptr<MySignal> signal_;
 };

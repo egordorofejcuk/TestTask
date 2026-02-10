@@ -4,7 +4,14 @@ MyClient::MyClient(const setting &stg)
     : stg_(stg), 
     connection_(std::make_unique<MyConnection>()), 
     binding_(std::make_unique<LateBinding>("./build/screenPrinter/screenPrinter.so")),
-    manager_(nullptr) {}
+    manager_(nullptr),
+    signal_(std::make_unique<MySignal>()) {
+        signal_->setUp();
+}
+
+MyClient::~MyClient() {
+    manager_->close(false);
+}
 
 void MyClient::run() {
     if (!stg_.valid) {
@@ -22,8 +29,6 @@ void MyClient::run() {
     } else {
         res = send();
     }
-    
-
 }
 
 bool MyClient::request() {
@@ -35,16 +40,13 @@ bool MyClient::request() {
     unsigned int nameSize = stg_.from.size();
     unsigned int netNameSize = htonl(nameSize);
     if (!connection_->sendAll(&netNameSize, sizeof(netNameSize))) {
-        std::cout << 1 << std::endl;
         return false;
     }
     if (!connection_->sendAll(stg_.from.data(), nameSize)) {
-        std::cout << 2 << std::endl;
         return false;
     }
     unsigned int chunkSize = htonl(stg_.chunk);
     if (!connection_->sendAll(&chunkSize, sizeof(chunkSize))) {
-        std::cout << 3 << std::endl;
         return false;
     }
     return true;
@@ -53,6 +55,7 @@ bool MyClient::request() {
 bool MyClient::receive() {
     unsigned int netSize = 0;
     manager_ = std::make_unique<myFileSystem::WriteFile>();
+    signal_->setManager(manager_.get());
     if (!connection_->recvAll(&netSize, sizeof(netSize))) {
         return false;
     }
@@ -60,33 +63,32 @@ bool MyClient::receive() {
     if (size == 0) {
         return false;
     }
-    std::cout << "[C] Expecting " << size << " bytes" << std::endl;
     if (!manager_->open(stg_.where)) {
+        std::cout << "file not found";
         return false;
     }
     std::vector<char> buf(stg_.chunk);
-    unsigned int bytes = 0;
-    while (bytes < size)
+    unsigned int recorded = 0;
+    while (recorded < size)
     {
-        unsigned int toRead = std::min(stg_.chunk, size - bytes);
+        unsigned int toRead = std::min(stg_.chunk, size - recorded);
         if (!connection_->recvAll(buf.data(), toRead)) {
             break;
         }
         static_cast<myFileSystem::WriteFile*>(manager_.get())->write(buf.data(), toRead);
-        bytes += toRead;
-        binding_->update(bytes, size);
+        recorded += toRead;
+        binding_->update(recorded, size);
         
     }
-    std::cout << "completed" << std::endl;
     manager_->close(true);
-    std::cout << "\n[C] Downloaded " << bytes << " / " << size << " bytes" << std::endl;
-    return bytes == size;
+    return recorded == size;
 }
 
 bool MyClient::send() {
-    std::cout << "sending" << std::endl;
     manager_ = std::make_unique<myFileSystem::ReadFile>();
+    signal_->setManager(manager_.get());
     if (!manager_->open(stg_.from)) {
+        std::cout << "file not found";
         return false;
     }
     unsigned int size = manager_->getSize(stg_.from);
