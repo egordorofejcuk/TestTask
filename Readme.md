@@ -20,7 +20,7 @@
 +    clientThread - отдельный поток для подключения
 +    mySignal - обработчик сигнала
 
-2. Сборка проекта
+## 2. Сборка проекта
     + **Сборка сервера:**
     cmake -S server -B server/build
     cmake --build server/build --config Release
@@ -28,7 +28,7 @@
     cmake -S client -B client/build
     cmake --build client/build --config Release
 
-3. Запуск проекта
+## 3. Запуск проекта
     + Передача файла testClient.txt от клиента к серверу
     **Запуск сервера на порту 4040:** ./server_app -p 4040
     **Передаём серверу файл:** ./client_app -p 4040 -src ./client/testClient.txt -dst 127.0.0.1:./server/testClient.txt
