@@ -30,8 +30,9 @@
 
 ## 3. Запуск проекта
 + Передача файла testClient.txt от клиента к серверу  
-    **Запуск сервера на порту 4040:** ./server_app -p 4040
-    **Передаём серверу файл:** ./client_app -p 4040 -src ./client/testClient.txt -dst 127.0.0.1:./server/testClient.txt
+    **Запуск сервера на порту 4040:** ./server_app -p 4040  
+    **Передаём серверу файл:** ./client_app -p 4040 -src ./client/testClient.txt -dst 127.0.0.1:./server/testClient.txt  
 + Переедача файла testServer.txt от сервера к клиенту  
-    **Запуск сервера на порту 8080:** ./server_app
-    **Получаем серверу файл по 10 байт:** ./client_app -chunk 10 -src 127.0.0.1:./server/testServer.txt -dst ./client/testServer.txt
+    **Запуск сервера на порту 8080:** ./server_app  
+    **Получаем серверу файл по 10 байт:** ./client_app -chunk 10 -src 127.0.0.1:./server/testServer.txt -dst ./client/testServer.txt  
+    
